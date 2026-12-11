@@ -56,11 +56,17 @@ blender --background --python Blender/generate_assets.py
 
 The generated assets are written to `Unreal/LostSignal/Content/Generated/`. The Unreal prototype now uses the Jupiter-station setting but does not yet include the browser build's monster AI, five-person restoration sequence, or launch animation. Blender exports original static models for the station, rocket, relay, and three entities; import them into Unreal to use them. These are separate projects, not feature-equivalent ports. Engine editors are not available in this environment, so their builds have not been verified.
 
-## GitHub Pages
+## Public web hosting
 
-The workflow in `.github/workflows/pages.yml` publishes the browser game when changes are pushed to `main` or when run manually. Enable GitHub Pages for the repository with **GitHub Actions** as the build source. The expected default project URL is `https://luminodevelopment.github.io/3DHorror/` once Pages is enabled and deployment succeeds.
+Cloudflare Pages is prepared as the recommended free host. The build has no third-party package dependencies and outputs only the game, terms, license, and logo to `_site/`. To publish it, sign in at the Cloudflare dashboard, create a Pages project, and connect the public repository `soulzm1stofficial/3DHorror`:
 
-A custom `.io` domain must be registered by its owner and configured separately with the domain registrar and GitHub Pages DNS settings; this repository does not register or configure a domain.
+1. Choose **Workers & Pages → Create → Pages → Connect to Git** and authorize the repository.
+2. Select **None** for the framework preset, use `npm run build` as the build command, and `_site` as the output directory.
+3. Use the project name `jovian-drift-horror-soulzmit` if it is available. Cloudflare will provide its free `*.pages.dev` address.
+
+The Cloudflare account authorization must be completed by its owner in Cloudflare's secure sign-in flow; do not share passwords or API tokens. After the first deployment, pushes to `main` will redeploy automatically.
+
+The optional GitHub Pages workflow in `.github/workflows/pages.yml` is also available. Its free project URL would be `https://soulzm1stofficial.github.io/3DHorror/`, but Pages must first be enabled by selecting **GitHub Actions** in the repository's Pages settings. A custom `.io` domain must be registered by its owner and configured separately; this repository does not register one.
 
 ## Copyright and collaboration
 
