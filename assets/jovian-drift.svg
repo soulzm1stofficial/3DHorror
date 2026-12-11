@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 310" role="img" aria-labelledby="title desc">
+  <title id="title">Jovian Drift: The Hollow Signal</title>
+  <desc id="desc">A cracked red planet, broken orbital rings, and a watching eye form an original horror-game logo.</desc>
+  <defs>
+    <radialGradient id="planet" cx="38%" cy="28%" r="74%">
+      <stop offset="0" stop-color="#612a31"/>
+      <stop offset=".58" stop-color="#251820"/>
+      <stop offset="1" stop-color="#090b10"/>
+    </radialGradient>
+    <linearGradient id="blood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7770"/>
+      <stop offset=".48" stop-color="#a52a38"/>
+      <stop offset="1" stop-color="#451523"/>
+    </linearGradient>
+    <filter id="red-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g transform="translate(144 153)">
+    <ellipse rx="111" ry="35" fill="none" stroke="#8f3442" stroke-width="5" transform="rotate(-19)" opacity=".7"/>
+    <path d="M-108-39 A116 38 0 0 1-28-34 M58 33 A116 38 0 0 1 112 8" fill="none" stroke="url(#blood)" stroke-width="9"/>
+    <circle r="70" fill="url(#planet)" stroke="#77303c" stroke-width="3"/>
+    <path d="M-48-33  -23-46 -10-28 4-56 16-27 42-41 27-9 49 1 20 13 39 39 9 28 -5 54 -16 25 -45 39 -30 11 -52 1 -24-11Z" fill="#0b0c11" stroke="#b5424b" stroke-width="2"/>
+    <path d="M-37-4 Q-17-24 0-5 Q17-24 37-4 Q18 18 0 9 Q-19 18-37-4Z" fill="#08090d" stroke="#d45057" stroke-width="3"/>
+    <path d="M-22-4 Q0-17 22-4 Q0 8-22-4Z" fill="#f3c7b1" filter="url(#red-glow)"/>
+    <ellipse rx="6" ry="14" fill="#170c10"/>
+    <path d="M-18 25 Q0 35 18 25 M-10 33v10m10-8v13m10-14v9" fill="none" stroke="#aeb0a9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-36 59q-8 22 0 37m13-27q-7 19-1 35m49-48q8 20 2 37" fill="none" stroke="#852c3b" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="-85" cy="-20" r="3" fill="#ffb5a2"/>
+    <circle cx="83" cy="21" r="2" fill="#ffb5a2"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif">
+    <text x="295" y="133" fill="#f1e8e4" font-size="66" font-weight="700" letter-spacing="5">JOVIAN DRIFT</text>
+    <path d="M298 150H879" stroke="#6b3038" stroke-width="2"/>
+    <text x="301" y="194" fill="#c14b55" font-size="27" font-weight="700" letter-spacing="10">THE HOLLOW SIGNAL</text>
+    <text x="303" y="239" fill="#99949a" font-family="system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="5">A LIMINAL HORROR EXPERIENCE</text>
+  </g>
+</svg>

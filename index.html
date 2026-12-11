@@ -2,290 +2,1156 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>First Person WebGL Game</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10070b">
+    <meta name="description" content="Jovian Drift: The Hollow Signal — a browser-based liminal horror game by soulzmit.">
+    <link rel="icon" href="assets/jovian-drift.svg" type="image/svg+xml">
+    <title>Jovian Drift: The Hollow Signal</title>
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
     <style>
-        body { margin: 0; }
-        canvas { display: block; }
+        :root {
+            color-scheme: dark;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --mint: #c7dcae;
+            --glass: rgba(12, 9, 14, .88);
+            --line: rgba(164, 71, 79, .28);
+            --muted: #a7b2c2;
+        }
+        * { box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #080b12; color: #f0f5ff; }
+        #renderCanvas { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+        #scanlines {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .31;
+            background:
+                repeating-linear-gradient(to bottom, transparent 0 2px, rgba(220, 244, 255, .09) 3px, transparent 4px),
+                radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, .52) 100%);
+            animation: drift 9s linear infinite;
+        }
+        #scanlines::after {
+            content: ""; position: absolute; inset: 0;
+            background: linear-gradient(90deg, rgba(255, 42, 94, .055), transparent 28% 72%, rgba(44, 178, 255, .06));
+            mix-blend-mode: screen;
+        }
+        #scanlines.off { opacity: 0; }
+        #scanlines.glitch { animation: glitch .34s steps(2, end); }
+        #scanlines.glitch::before {
+            content: ""; position: absolute; inset: 0;
+            background: rgba(195, 255, 220, .2);
+            animation: tear .34s steps(2, end);
+        }
+        #bloodFlash {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+            background:
+                radial-gradient(ellipse at 2% 48%, rgba(166, 17, 39, .46), transparent 34%),
+                radial-gradient(ellipse at 98% 56%, rgba(166, 17, 39, .42), transparent 33%),
+                radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(92, 7, 21, .5));
+        }
+        #bloodFlash.hit { animation: damage-flash .5s ease-out; }
+        @keyframes damage-flash {
+            0% { opacity: 1; }
+            38% { opacity: .8; }
+            100% { opacity: 0; }
+        }
+        @keyframes drift { from { background-position: 0 -8px, center; } to { background-position: 0 8px, center; } }
+        @keyframes glitch {
+            0%, 100% { transform: translateX(0); filter: none; }
+            24% { transform: translateX(7px); filter: hue-rotate(70deg) contrast(1.3); }
+            53% { transform: translateX(-6px); filter: saturate(1.8); }
+            78% { transform: translateX(3px); filter: hue-rotate(-48deg); }
+        }
+        @keyframes tear {
+            0%, 100% { clip-path: inset(0); }
+            30% { clip-path: inset(17% 0 68%); transform: translateX(-12px); }
+            65% { clip-path: inset(71% 0 12%); transform: translateX(10px); }
+        }
+        #hud { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+        .panel {
+            border: 1px solid var(--line); border-radius: 12px; background: var(--glass);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .3); backdrop-filter: blur(12px);
+        }
+        #brand { position: absolute; top: 16px; left: 18px; width: 190px; padding: 10px 12px; }
+        #brand img { width: 100%; height: auto; display: block; }
+        #mission { position: absolute; top: 16px; right: 18px; width: min(335px, calc(100vw - 230px)); padding: 13px 15px; }
+        .eyebrow { color: var(--mint); font-size: 10px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+        #objectiveText { margin-top: 6px; font-size: 13px; line-height: 1.45; }
+        #progress { margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .counter { padding: 6px 7px; border-radius: 7px; background: rgba(255,255,255,.055); color: var(--muted); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+        .counter b { display: block; margin-top: 3px; color: #f3f6fb; font-size: 13px; letter-spacing: 0; }
+        #vitals { position: absolute; left: 18px; bottom: 18px; width: 195px; padding: 12px 14px; }
+        .meterLabel { display: flex; justify-content: space-between; margin-bottom: 6px; color: #d3dae4; font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+        .meter { height: 6px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.14); }
+        .fill { height: 100%; width: 100%; border-radius: inherit; transition: width .2s ease; }
+        #healthFill { background: #ff657b; }
+        #staminaRow { margin-top: 10px; }
+        #staminaFill { width: 100%; background: #ffda7c; }
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; border: 1px solid rgba(230,255,241,.92); border-radius: 50%; transform: translate(-50%, -50%); }
+        #prompt { position: absolute; top: calc(50% + 24px); left: 50%; padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,.58); color: #f2fff5; font-size: 12px; opacity: 0; transform: translateX(-50%); transition: opacity .12s; white-space: nowrap; }
+        #toast { position: absolute; top: 20%; left: 50%; max-width: min(440px, calc(100vw - 32px)); padding: 12px 17px; text-align: center; opacity: 0; transform: translate(-50%, -8px); transition: opacity .22s, transform .22s; }
+        #toast.show { opacity: 1; transform: translate(-50%, 0); }
+        #toast b { display: block; color: var(--mint); font-size: 13px; }
+        #toast span { display: block; margin-top: 4px; color: #c8d2df; font-size: 12px; line-height: 1.4; }
+        #subtitle { position: absolute; left: 50%; bottom: 90px; width: min(620px, calc(100vw - 32px)); padding: 9px 14px; color: #f6f7ed; font-size: 15px; font-weight: 650; text-align: center; text-shadow: 0 2px 6px #000; opacity: 0; transform: translateX(-50%); transition: opacity .2s; }
+        #subtitle.show { opacity: 1; }
+        #controlsHint { position: absolute; left: 50%; bottom: 22px; color: #d0d6df; font-size: 10px; opacity: .82; transform: translateX(-50%); white-space: nowrap; }
+        #menu {
+            position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 18px;
+            overflow: auto;
+            background:
+                radial-gradient(ellipse at 50% 40%, rgba(81, 19, 28, .34), transparent 43%),
+                radial-gradient(ellipse at 50% 50%, rgba(5, 6, 9, .88), #020204 100%);
+            transition: opacity .3s;
+        }
+        #menu::before {
+            content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .19;
+            background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(225, 203, 197, .13) 4px, transparent 5px);
+            animation: menu-flicker 5s steps(2, end) infinite;
+        }
+        #menu::after {
+            content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .35;
+            background: linear-gradient(90deg, rgba(120, 21, 33, .08), transparent 23% 77%, rgba(120, 21, 33, .08));
+            mix-blend-mode: screen;
+        }
+        @keyframes menu-flicker {
+            0%, 96%, 100% { opacity: .13; }
+            97% { opacity: .31; }
+            98% { opacity: .08; }
+        }
+        #menu.hidden { opacity: 0; pointer-events: none; }
+        #menuCard {
+            position: relative; z-index: 1; width: min(680px, 100%); padding: clamp(24px, 6vw, 48px);
+            border-color: rgba(166, 57, 68, .46); background: rgba(5, 5, 8, .83);
+            box-shadow: 0 24px 100px rgba(0, 0, 0, .8), 0 0 55px rgba(126, 20, 33, .16);
+            text-align: center;
+        }
+        #menuLogo { width: min(500px, 100%); height: auto; margin: 0 auto 18px; filter: drop-shadow(0 0 24px rgba(157, 36, 49, .24)); }
+        .kicker { color: #d27678; font-size: 10px; font-weight: 850; letter-spacing: .25em; text-transform: uppercase; }
+        h1 { margin: 14px 0 14px; color: #f0e9e6; font-family: Georgia, "Times New Roman", serif; font-size: clamp(31px, 7vw, 53px); line-height: .96; letter-spacing: .035em; text-shadow: 0 0 30px rgba(155, 39, 50, .3); }
+        #menuCopy { max-width: 480px; margin: 0 auto; color: #c4bcbf; font-size: 14px; line-height: 1.7; }
+        #creatorCredit { margin: 18px 0 0; color: #a79ca0; font-size: 10px; font-weight: 750; letter-spacing: .22em; text-transform: uppercase; }
+        #startButton {
+            margin-top: 23px; padding: 13px 26px; border: 1px solid #a8424b; border-radius: 3px;
+            background: linear-gradient(180deg, #77232d, #3c111a); color: #fff0ec;
+            font-size: 12px; font-weight: 850; letter-spacing: .2em; text-transform: uppercase;
+            cursor: pointer; pointer-events: auto; box-shadow: 0 0 28px rgba(146, 28, 44, .23);
+        }
+        #startButton:hover { background: linear-gradient(180deg, #a73744, #601722); transform: translateY(-1px); }
+        #menuControls { margin-top: 20px; color: #a59da1; font-size: 11px; line-height: 2; }
+        #legalLine { margin: 18px auto 0; color: #91878b; font-size: 10px; line-height: 1.6; }
+        #legalLine a { color: #dc8988; pointer-events: auto; }
+        kbd { padding: 2px 5px; border: 1px solid rgba(255,255,255,.17); border-radius: 4px; color: #e4e9ef; font: inherit; }
+        @media (max-width: 600px) {
+            #brand { top: 10px; left: 10px; width: 132px; }
+            #mission { top: 10px; right: 10px; width: min(230px, calc(100vw - 160px)); padding: 10px; }
+            #progress { gap: 4px; }
+            .counter { padding: 5px; font-size: 8px; }
+            #vitals { left: 10px; bottom: 10px; width: 160px; }
+            #controlsHint { display: none; }
+            #subtitle { bottom: 100px; font-size: 13px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #scanlines, #scanlines.glitch, #scanlines.glitch::before, #menu::before, #bloodFlash.hit { animation-duration: .01ms; }
+            #menu, #toast, #subtitle { transition-duration: .01ms; }
+        }
     </style>
 </head>
 <body>
-    <noscript>
-        This game requires JavaScript to run. Please enable JavaScript in your browser settings.
-    </noscript>
-    <script>
-        /* global THREE */
-        let scene, camera, renderer, player, flashlight, flashlightSound;
-        const moveSpeed = 0.05;
-        const sprintSpeed = 0.1;
-        const keys = {};
-        let mouseX = 0, mouseY = 0;
-        const sensitivity = 0.001;
-        let velocity = new THREE.Vector3();
-        let jumping = false;
-        let footstepSound;
-        let isMoving = false;
-        const jumpForce = 0.2;
-        const gravity = -0.01;
-        const mapSize = 100;
-        const numberOfTrees = 100;
-        let flashlightOn = false;
-        const flashlightIntensity = 5;
-        const fogNearWithoutFlashlight = 0.1;
-        const fogFarWithoutFlashlight = 10;
-        let stamina = 100;
-        const maxStamina = 100;
-        const staminaDecreaseRate = 0.5;
-        const staminaIncreaseRate = 0.25;
-        let sprinting = false;
-        let ambienceSound;
-        let jumpscareImage, jumpscareSound;
-        let jumpscareTimeout;
-        
-        function init() {
-            // Create scene
-            scene = new THREE.Scene();
-        
-            // Create camera
-            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.y = 1.6; // Average human eye level
-        
-            // Create renderer
-            renderer = new THREE.WebGLRenderer();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            document.body.appendChild(renderer.domElement);
-        
-            // Create ground
-            const groundGeometry = new THREE.PlaneGeometry(200, 200);
-            const textureLoader = new THREE.TextureLoader();
-            const groundTexture = textureLoader.load('https://static.vecteezy.com/system/resources/previews/008/289/677/non_2x/seamless-ground-pattern-with-grass-soil-texture-with-plants-for-wallpaper-illustration-of-natural-lawn-background-for-game-gui-vector.jpg');
-            groundTexture.wrapS = THREE.RepeatWrapping;
-            groundTexture.wrapT = THREE.RepeatWrapping;
-            groundTexture.repeat.set(20, 20);
-            const groundMaterial = new THREE.MeshBasicMaterial({ map: groundTexture });
-            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-            ground.rotation.x = -Math.PI / 2;
-            scene.add(ground);
+    <canvas id="renderCanvas" aria-label="Jovian Drift: The Hollow Signal 3D game"></canvas>
+    <div id="scanlines" aria-hidden="true"></div>
+    <div id="bloodFlash" aria-hidden="true"></div>
+    <div id="hud" aria-live="polite">
+        <div id="brand" class="panel"><img src="assets/jovian-drift.svg" alt="Jovian Drift: The Hollow Signal"></div>
+        <div id="mission" class="panel">
+            <div class="eyebrow">Mission directive</div>
+            <div id="objectiveText">Recover the five memory beacons.</div>
+            <div id="progress">
+                <div class="counter">Memories<b id="memoryCount">0 / 5</b></div>
+                <div class="counter">Relays<b id="relayCount">0 / 3</b></div>
+                <div class="counter">Crew<b id="crewCount">0 / 5</b></div>
+            </div>
+        </div>
+        <div id="vitals" class="panel">
+            <div class="meterLabel"><span>Suit integrity</span><span id="healthText">3 / 3</span></div>
+            <div class="meter"><div id="healthFill" class="fill"></div></div>
+            <div id="staminaRow">
+                <div class="meterLabel"><span>Stamina</span><span id="staminaText">100%</span></div>
+                <div class="meter"><div id="staminaFill" class="fill"></div></div>
+            </div>
+        </div>
+        <div id="crosshair"></div>
+        <div id="prompt"></div>
+        <div id="toast" class="panel"><b></b><span></span></div>
+        <div id="subtitle"></div>
+        <div id="controlsHint">WASD move · Shift sprint · Space jump · F flashlight · E interact · V TV effects · M voices · Esc pause</div>
+    </div>
 
-            // Create tree shafts
-            const treeShaftTexture = textureLoader.load('https://i.postimg.cc/ZRwHkXz6/8a85d2362a637a92522e5ad54208bd4f.jpg');
-            const treeLeafTexture = textureLoader.load('https://i.postimg.cc/05HnVgfs/8a85d2362a637a92522e5ad54208bd4f.jpg');
-            const treeShaftMaterial = new THREE.MeshBasicMaterial({ map: treeShaftTexture, side: THREE.DoubleSide });
-            const treeLeafMaterial = new THREE.MeshBasicMaterial({ map: treeLeafTexture, side: THREE.DoubleSide });
-            const treeShaftGeometry = new THREE.CylinderGeometry(0.5, 0.5, 5, 8);
-            const treeConeGeometry = new THREE.ConeGeometry(2, 5, 8);
-            
-            for (let i = 0; i < numberOfTrees; i++) {
-                const x = Math.random() * mapSize - mapSize / 2;
-                const z = Math.random() * mapSize - mapSize / 2;
-                const treeShaft = new THREE.Mesh(treeShaftGeometry, treeShaftMaterial);
-                treeShaft.position.set(x, 2.5, z);
-                scene.add(treeShaft);
-                
-                const treeCone = new THREE.Mesh(treeConeGeometry, treeLeafMaterial);
-                treeCone.position.set(x, 7.5, z);
-                scene.add(treeCone);
+    <div id="menu">
+        <div id="menuCard" class="panel">
+            <img id="menuLogo" src="assets/jovian-drift.svg" alt="">
+            <div class="kicker">Distress signal · Jupiter research station · crew status unknown</div>
+            <h1 id="menuTitle">The Signal Is Still Inside</h1>
+            <p id="menuCopy">The station has gone quiet. Something learned the crew's voices. Recover five memories, restore the people they used to be, and reach the launch dock before the dark finds you. Eight entities are aboard; only five remember being human.</p>
+            <p id="creatorCredit">Created by soulzmit</p>
+            <button id="startButton" type="button">Begin the mission</button>
+            <div id="menuControls"><kbd>WASD</kbd> move · <kbd>Mouse</kbd> look · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump<br><kbd>F</kbd> flashlight · <kbd>E</kbd> interact · <kbd>V</kbd> TV effects · <kbd>M</kbd> voices · <kbd>Esc</kbd> pause</div>
+            <p id="legalLine">Fictional parody. No claims about real incidents or endorsements. MIT License applies to covered code. <a href="terms.html" target="_blank" rel="noopener">Copyright &amp; Terms</a></p>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const canvas = document.getElementById("renderCanvas");
+            const menu = document.getElementById("menu");
+            const startButton = document.getElementById("startButton");
+            const menuTitle = document.getElementById("menuTitle");
+            const menuCopy = document.getElementById("menuCopy");
+            const scanlines = document.getElementById("scanlines");
+            const bloodFlash = document.getElementById("bloodFlash");
+            const prompt = document.getElementById("prompt");
+            const objectiveText = document.getElementById("objectiveText");
+            const toast = document.getElementById("toast");
+            const subtitle = document.getElementById("subtitle");
+            const profiles = [
+                {
+                    name: "IShowSpeed", title: "Redline Screecher", type: "screecher", color: "#ff536b",
+                    x: -35, z: -30, sense: 18, speed: 2.7,
+                    line: "That red storm isn't me. Find the beacon and let me see the sky again.",
+                    memoryLine: "I remember the launch lights. Keep going; the crew needs you.",
+                    whispers: ["It is right behind you. Don't turn around.", "The red light is breathing."]
+                },
+                {
+                    name: "CaseOh", title: "Snack-Vault Brute", type: "brute", color: "#ffbd56",
+                    x: 35, z: -29, sense: 16, speed: 1.9,
+                    line: "I was guarding the pantry. The signal made this place feel endless.",
+                    memoryLine: "The station had a kitchen. I remember being part of a crew.",
+                    whispers: ["The pantry door is open. Something is inside.", "I can hear it chewing through the wall."]
+                },
+                {
+                    name: "KreekCraft", title: "Obby Mimic", type: "mimic", color: "#759fff",
+                    x: 0, z: 12, sense: 13, speed: 2.45,
+                    line: "That beacon is a fake. The real signal is still out there.",
+                    memoryLine: "I remember the real route. The rocket is by the entry dock.",
+                    whispers: ["You already saw this room. You just forgot.", "That exit sign points the wrong way."]
+                },
+                {
+                    name: "Cruz", title: "Ember Grill Wraith", type: "wraith", color: "#ff8756",
+                    x: -35, z: 35, sense: 17, speed: 2.25,
+                    line: "The reactor hum is a rhythm. Bring the relays back into tune.",
+                    memoryLine: "The reactor was our way home. I can help tune it.",
+                    whispers: ["The reactor is counting down. It never stops.", "The warmth is coming from the vents."]
+                },
+                {
+                    name: "Steak", title: "Ribbed Shadow", type: "shadow", color: "#ed5960",
+                    x: 35, z: 37, sense: 16, speed: 2.5,
+                    line: "I can hear the crew through the walls. The station is trying to remember.",
+                    memoryLine: "I remember all of us together. Let's get everyone to the rocket.",
+                    whispers: ["There are more footsteps than people.", "The walls keep our old voices."]
+                },
+                {
+                    name: "The Pale Listener", title: "The Pale Listener", type: "listener", color: "#d9d4c8",
+                    x: -47, z: 7, sense: 21, speed: 1.8, isCrew: false,
+                    line: "I heard your footsteps before the station did. Now I know where you are.",
+                    whispers: ["Stop moving. I can hear your suit.", "Your heartbeat is louder than the storm."]
+                },
+                {
+                    name: "The Wire Saint", title: "The Wire Saint", type: "wire", color: "#a7bd9e",
+                    x: 0, z: 30, sense: 19, speed: 2.1, lightResistant: true, isCrew: false,
+                    line: "The lights only show you what the wires want you to see.",
+                    whispers: ["That light is not yours.", "The wires have learned your name."]
+                },
+                {
+                    name: "The Crawlspace", title: "The Crawlspace", type: "crawler", color: "#83919a",
+                    x: 47, z: 38, sense: 17, speed: 3.25, isCrew: false,
+                    line: "Something is moving above you. It has already found the way down.",
+                    whispers: ["The ceiling is too quiet.", "Don't look up. It wants you to."]
+                }
+            ];
+            const crewTotal = profiles.filter(profile => profile.isCrew !== false).length;
+            const memorySpots = [
+                { owner: "IShowSpeed", x: -29, z: -34, color: "#ff536b" },
+                { owner: "CaseOh", x: 29, z: -34, color: "#ffbd56" },
+                { owner: "KreekCraft", x: 0, z: 5, color: "#759fff" },
+                { owner: "Cruz", x: -29, z: 39, color: "#ff8756" },
+                { owner: "Steak", x: 29, z: 40, color: "#ed5960" }
+            ];
+            const relaySpots = [
+                { name: "West Relay", x: -47, z: 0 },
+                { name: "Core Relay", x: 0, z: -43 },
+                { name: "East Relay", x: 47, z: 0 }
+            ];
+            const engine = new BABYLON.Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
+            const scene = new BABYLON.Scene(engine);
+            const camera = new BABYLON.FreeCamera("player-camera", new BABYLON.Vector3(0, 1.7, -49), scene);
+            const walls = [];
+            const memories = [];
+            const relays = [];
+            const monsters = [];
+            const effects = [];
+            const keys = new Set();
+            let flashlight;
+            let glow;
+            let pipeline;
+            let rocket;
+            let rocketConsole;
+            let phase = "memories";
+            let memoryTotal = 0;
+            let relayTotal = 0;
+            let crewRestored = 0;
+            let health = 3;
+            let stamina = 100;
+            let invulnerability = 0;
+            let jumpingVelocity = 0;
+            let started = false;
+            let finished = false;
+            let voicesEnabled = true;
+            let effectsEnabled = true;
+            let flashlightOn = false;
+            let launchCountdown = -1;
+            let uiTimer = 0;
+            let toastTimer;
+            let captionTimer;
+
+            function color(hex) {
+                return BABYLON.Color3.FromHexString(hex);
             }
-        
-            // Create player
-            player = new THREE.Object3D();
-            player.add(camera);
-            scene.add(player);
-            player.position.y = 1.6; // Set initial player height
-        
-            // Create flashlight
-            flashlight = new THREE.SpotLight(0xffffff, flashlightIntensity, 20, Math.PI / 8, 0.5, 1);
-            flashlight.position.set(0, 0, 0);
-            flashlight.target.position.set(0, 0, -1);
-            player.add(flashlight);
-            player.add(flashlight.target);
-            flashlight.visible = false;
-            flashlight.intensity = flashlightIntensity * 0.8; // Reduce flashlight intensity by 20%
-        
-            // Add very dark, extremely dense fog
-            scene.fog = new THREE.Fog(0x000000, fogNearWithoutFlashlight, fogFarWithoutFlashlight);
-        
-            // Event listeners
-            window.addEventListener('resize', onWindowResize, false);
-            document.addEventListener('keydown', onKeyDown);
-            document.addEventListener('keyup', onKeyUp);
-            document.addEventListener('mousemove', onMouseMove);
-            
-            // Lock pointer
-            renderer.domElement.requestPointerLock = renderer.domElement.requestPointerLock ||
-                                                     renderer.domElement.mozRequestPointerLock;
-            renderer.domElement.onclick = function() {
-                renderer.domElement.requestPointerLock();
+
+            function makeMaterial(name, baseColor, glowColor = null, intensity = 0.0) {
+                const material = new BABYLON.StandardMaterial(name, scene);
+                material.diffuseColor = color(baseColor);
+                material.specularColor = new BABYLON.Color3(0.13, 0.15, 0.18);
+                if (glowColor) {
+                    material.emissiveColor = color(glowColor).scale(intensity);
+                }
+                return material;
+            }
+
+            function addBox(name, x, y, z, width, height, depth, material, blocks = false) {
+                const mesh = BABYLON.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
+                mesh.position.set(x, y, z);
+                mesh.material = material;
+                if (blocks) walls.push({ x, z, halfX: width * 0.5, halfZ: depth * 0.5 });
+                return mesh;
+            }
+
+            function addCylinder(name, parent, x, y, z, diameterTop, diameterBottom, height, material, tessellation = 10) {
+                const mesh = BABYLON.MeshBuilder.CreateCylinder(name, {
+                    diameterTop, diameterBottom, height, tessellation
+                }, scene);
+                mesh.position.set(x, y, z);
+                mesh.parent = parent;
+                mesh.material = material;
+                return mesh;
+            }
+
+            function addSphere(name, parent, x, y, z, diameter, material, segments = 12) {
+                const mesh = BABYLON.MeshBuilder.CreateSphere(name, { diameter, segments }, scene);
+                mesh.position.set(x, y, z);
+                mesh.parent = parent;
+                mesh.material = material;
+                return mesh;
+            }
+
+            function addWall(x, z, width, depth) {
+                addBox("liminal-wall", x, 3.1, z, width, 6.2, depth, materials.wall, true);
+                addBox("ceiling-panel", x, 6.35, z, width, 0.22, depth, materials.ceiling, false);
+            }
+
+            const materials = {
+                floor: null,
+                wall: null,
+                ceiling: null,
+                trim: null,
+                dark: null,
+                warm: null,
+                white: null,
+                green: null
             };
-        
-            // Load and set up ambience sound
-            const listener = new THREE.AudioListener();
-            camera.add(listener);
-            ambienceSound = new THREE.Audio(listener);
-            const audioLoader = new THREE.AudioLoader();
-            audioLoader.load('https://audio.jukehost.co.uk/oxzM7oHUUuMF4pvAGuS5xkgL5ntXY7eZ', function(buffer) {
-                ambienceSound.setBuffer(buffer);
-                ambienceSound.setLoop(true);
-                ambienceSound.setVolume(0.5);
-                ambienceSound.play();
-            });
-            
-            // Load footstep sound
-            footstepSound = new THREE.Audio(listener);
-            audioLoader.load('https://audio.jukehost.co.uk/CTteleYQ8UHXskHHN3LbYdJfMNmSFSxR', function(buffer) {
-                footstepSound.setBuffer(buffer);
-                footstepSound.setLoop(true);
-                footstepSound.setVolume(0.3);
-            });
-            
-            // Load flashlight toggle sound
-            flashlightSound = new THREE.Audio(listener);
-            audioLoader.load('https://audio.jukehost.co.uk/UcCR7pDRLBbCPzNljYcxhSxc7VT4Z9fh', function(buffer) {
-                flashlightSound.setBuffer(buffer);
-                flashlightSound.setVolume(0.32); // Reduced volume by 20% (from 0.4 to 0.32)
-            });
-        
-            // Load jumpscare image and sound
-            jumpscareImage = new Image();
-            jumpscareImage.src = 'https://i.postimg.cc/QCRnPvc0/dfwjpnu-80256d7e-9228-4067-9c71-f9d55a99d59b.png';
-            jumpscareSound = new Audio('https://audio.jukehost.co.uk/iY2eOhUHO7lYxkPa1qmo6ndcfQ1279Pi');
-        
-            animate();
-            scheduleJumpscare();
-        }
-        
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-        
-        function onKeyDown(event) {
-            keys[event.code] = true;
-            if (event.code === 'Space' && !jumping) {
-                jumping = true;
-                velocity.y = jumpForce;
-            }
-            if (event.code === 'KeyF') {
-                flashlightOn = !flashlightOn;
-                flashlight.visible = flashlightOn;
-                flashlightSound.play(); // Play flashlight toggle sound
-                if (flashlightOn) {
-                    scene.fog.far = 20; // Increase fog distance when flashlight is on
-                } else {
-                    scene.fog.far = fogFarWithoutFlashlight; // Reset fog distance when flashlight is off
+
+            function buildJupiter() {
+                const texture = new BABYLON.DynamicTexture("jupiter-bands", { width: 512, height: 256 }, scene, false);
+                const ctx = texture.getContext();
+                const bands = ["#9a583f", "#d29562", "#6f423b", "#e0b27a", "#8c4c39", "#d9a16d", "#75483d"];
+                let y = 0;
+                for (let i = 0; i < bands.length; i++) {
+                    const height = 22 + (i % 3) * 9;
+                    ctx.fillStyle = bands[i];
+                    ctx.fillRect(0, y, 512, height);
+                    y += height;
                 }
+                ctx.fillStyle = "rgba(120, 45, 37, .82)";
+                ctx.beginPath();
+                ctx.ellipse(348, 168, 50, 23, -0.12, 0, Math.PI * 2);
+                ctx.fill();
+                texture.update();
+                const planetMaterial = new BABYLON.StandardMaterial("jupiter-surface", scene);
+                planetMaterial.diffuseTexture = texture;
+                planetMaterial.emissiveColor = new BABYLON.Color3(0.16, 0.09, 0.055);
+                const planet = BABYLON.MeshBuilder.CreateSphere("jupiter", { diameter: 48, segments: 32 }, scene);
+                planet.position.set(0, 24, 132);
+                planet.material = planetMaterial;
             }
-            if (event.code === 'ShiftLeft' && stamina > 0) {
-                sprinting = true;
-            }
-        }
-        
-        function onKeyUp(event) {
-            keys[event.code] = false;
-            if (event.code === 'ShiftLeft') {
-                sprinting = false;
-            }
-        }
-        
-        function onMouseMove(event) {
-            if (document.pointerLockElement === renderer.domElement ||
-                document.mozPointerLockElement === renderer.domElement) {
-                mouseX += event.movementX || event.mozMovementX || 0;
-                mouseY += event.movementY || event.mozMovementY || 0;
-                player.rotation.y -= mouseX * sensitivity;
-                camera.rotation.x = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, camera.rotation.x - mouseY * sensitivity));
-                mouseX = 0;
-                mouseY = 0;
-            }
-        }
-        
-        function animate() {
-            requestAnimationFrame(animate);
-        
-            // Apply gravity
-            if (jumping) {
-                velocity.y += gravity;
-                player.position.y += velocity.y;
-                if (player.position.y <= 1.6) {
-                    player.position.y = 1.6;
-                    jumping = false;
-                    velocity.y = 0;
-                }
-            }
-        
-            // Move player
-            const oldPosition = player.position.clone();
-            const currentSpeed = sprinting && stamina > 0 ? sprintSpeed : moveSpeed;
-            isMoving = false;
-            if (keys['KeyW']) { player.translateZ(-currentSpeed); isMoving = true; }
-            if (keys['KeyS']) { player.translateZ(currentSpeed); isMoving = true; }
-            if (keys['KeyA']) { player.translateX(-currentSpeed); isMoving = true; }
-            if (keys['KeyD']) { player.translateX(currentSpeed); isMoving = true; }
-        
-            // Play footstep sound if moving
-            if (isMoving && !jumping) {
-                if (!footstepSound.isPlaying) {
-                    footstepSound.play();
-                }
-            } else {
-                footstepSound.pause();
-            }
-        
-            // Check for collisions with tree shafts
-            scene.children.forEach(child => {
-                if (child instanceof THREE.Mesh && child.geometry instanceof THREE.CylinderGeometry && child.geometry.parameters.radiusTop === 0.5) {
-                    const distance = player.position.distanceTo(child.position);
-                    if (distance < 1) { // Adjust this value based on the size of your tree shafts and player
-                        player.position.copy(oldPosition);
+
+            function buildStation() {
+                materials.floor = makeMaterial("floor", "#282b2d");
+                materials.wall = makeMaterial("aged-ivory", "#9d987f");
+                materials.ceiling = makeMaterial("ceiling", "#65696b");
+                materials.trim = makeMaterial("station-trim", "#41494d");
+                materials.dark = makeMaterial("deep-metal", "#111922");
+                materials.warm = makeMaterial("amber-emission", "#ffc06e", "#ff8c43", 0.8);
+                materials.white = makeMaterial("signal-white", "#e7fff0", "#9dffbc", 1.1);
+                materials.green = makeMaterial("resonance-green", "#7effb0", "#30ff8c", 1.4);
+
+                scene.clearColor = new BABYLON.Color4(0.025, 0.034, 0.05, 1);
+                scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
+                scene.fogDensity = 0.0065;
+                scene.fogColor = new BABYLON.Color3(0.065, 0.075, 0.09);
+                const ambient = new BABYLON.HemisphericLight("station-ambient", new BABYLON.Vector3(0, 1, 0), scene);
+                ambient.intensity = 0.55;
+                ambient.groundColor = new BABYLON.Color3(0.12, 0.14, 0.15);
+                const moon = new BABYLON.DirectionalLight("storm-light", new BABYLON.Vector3(-0.2, -1, 0.4), scene);
+                moon.intensity = 0.38;
+                moon.diffuse = new BABYLON.Color3(0.65, 0.75, 0.82);
+
+                const floor = BABYLON.MeshBuilder.CreateGround("station-floor", { width: 120, height: 120, subdivisions: 24 }, scene);
+                floor.material = materials.floor;
+                addBox("station-boundary-north", 0, 3, -58, 116, 6, 1, materials.dark, true);
+                addBox("station-boundary-south", 0, 3, 58, 116, 6, 1, materials.dark, true);
+                addBox("station-boundary-west", -58, 3, 0, 1, 6, 116, materials.dark, true);
+                addBox("station-boundary-east", 58, 3, 0, 1, 6, 116, materials.dark, true);
+
+                addWall(-20, -32, 0.8, 33);
+                addWall(-20, 5, 0.8, 23);
+                addWall(-20, 36, 0.8, 23);
+                addWall(20, -37, 0.8, 22);
+                addWall(20, -1, 0.8, 30);
+                addWall(20, 36, 0.8, 24);
+                addWall(-40, -16, 30, 0.8);
+                addWall(0, -16, 28, 0.8);
+                addWall(40, -16, 30, 0.8);
+                addWall(-40, 16, 30, 0.8);
+                addWall(0, 16, 26, 0.8);
+                addWall(40, 16, 30, 0.8);
+
+                for (const z of [-43, -5, 34]) {
+                    for (const x of [-43, -2, 43]) {
+                        const lamp = addBox("fluorescent-panel", x, 6.17, z, 4.2, 0.08, 1.1, materials.white);
+                        lamp.material = materials.white;
+                        const light = new BABYLON.PointLight(`ceiling-light-${x}-${z}`, new BABYLON.Vector3(x, 5.65, z), scene);
+                        light.diffuse = new BABYLON.Color3(0.61, 0.84, 0.72);
+                        light.intensity = 0.47;
+                        light.range = 19;
                     }
                 }
-            });
-        
-            // Handle stamina
-            if (sprinting && stamina > 0) {
-                stamina -= staminaDecreaseRate;
-                if (stamina < 0) stamina = 0;
-            } else if (!sprinting && stamina < maxStamina) {
-                stamina += staminaIncreaseRate;
-                if (stamina > maxStamina) stamina = maxStamina;
+
+                buildJupiter();
+                glow = new BABYLON.GlowLayer("signal-glow", scene, { blurKernelSize: 48 });
+                glow.intensity = 0.55;
+
+                camera.rotation.set(0, 0, 0);
+                camera.minZ = 0.1;
+                camera.fov = 0.95;
+
+                flashlight = new BABYLON.SpotLight(
+                    "handheld-flashlight",
+                    BABYLON.Vector3.Zero(),
+                    new BABYLON.Vector3(0, 0, 1),
+                    Math.PI / 3.3,
+                    16,
+                    scene
+                );
+                flashlight.parent = camera;
+                flashlight.position.set(0.1, -0.12, 0.15);
+                flashlight.diffuse = new BABYLON.Color3(0.76, 0.95, 0.83);
+                flashlight.intensity = 0;
             }
-        
-            renderer.render(scene, camera);
-        }
-        
-        // Removed playAmbienceSound function as it's no longer needed
-        
-        function scheduleJumpscare() {
-            const minDelay = 20000; // 20 seconds
-            const maxDelay = 50000; // 50 seconds
-            const delay = Math.random() * (maxDelay - minDelay) + minDelay;
-            jumpscareTimeout = setTimeout(triggerJumpscare, delay);
-        }
-        
-        function triggerJumpscare() {
-            const jumpscareElement = document.createElement('div');
-            jumpscareElement.style.position = 'fixed';
-            jumpscareElement.style.top = '0';
-            jumpscareElement.style.left = '0';
-            jumpscareElement.style.width = '100%';
-            jumpscareElement.style.height = '100%';
-            jumpscareElement.style.backgroundImage = `url(${jumpscareImage.src})`;
-            jumpscareElement.style.backgroundSize = 'cover';
-            jumpscareElement.style.backgroundPosition = 'center';
-            jumpscareElement.style.zIndex = '1000';
-            document.body.appendChild(jumpscareElement);
-        
-            jumpscareSound.play();
-        
-            setTimeout(() => {
-                document.body.removeChild(jumpscareElement);
-                scheduleJumpscare();
-            }, 3000);
-        }
-        
-        init();
+
+            function createPickup(owner, x, z, hexColor) {
+                const root = new BABYLON.TransformNode(`memory-${owner}`, scene);
+                root.position.set(x, 0, z);
+                const base = addCylinder("memory-base", root, 0, 0.13, 0, 1.15, 1.45, 0.26, materials.trim, 12);
+                const coreMaterial = makeMaterial(`memory-${owner}-glow`, hexColor, hexColor, 1.35);
+                const core = addSphere("memory-core", root, 0, 1.12, 0, 0.64, coreMaterial);
+                const ring = BABYLON.MeshBuilder.CreateTorus("memory-ring", { diameter: 1.48, thickness: 0.055, tessellation: 28 }, scene);
+                ring.parent = root;
+                ring.position.y = 1.1;
+                ring.material = coreMaterial;
+                base.isPickable = false;
+                const item = { kind: "memory", owner, root, core, ring, color: hexColor, active: true };
+                memories.push(item);
+                return item;
+            }
+
+            function createRelay(name, x, z) {
+                const root = new BABYLON.TransformNode(`relay-${name}`, scene);
+                root.position.set(x, 0, z);
+                addBox("relay-console", 0, 0.65, 0, 1.25, 1.3, 0.85, materials.dark).parent = root;
+                const screenMaterial = makeMaterial(`relay-screen-${name}`, "#733b37", "#ff554a", 0.22);
+                const screen = addBox("relay-screen", 0, 1.0, 0.46, 0.72, 0.42, 0.08, screenMaterial);
+                screen.parent = root;
+                const ring = BABYLON.MeshBuilder.CreateTorus("relay-ring", { diameter: 1.55, thickness: 0.065, tessellation: 24 }, scene);
+                ring.parent = root;
+                ring.position.y = 1.8;
+                ring.material = screenMaterial;
+                const relay = { kind: "relay", name, root, screen, ring, active: true };
+                relays.push(relay);
+                return relay;
+            }
+
+            function createHumanSilhouette(monster) {
+                const group = new BABYLON.TransformNode(`restored-${monster.profile.name}`, scene);
+                group.parent = monster.root;
+                const humanMaterial = makeMaterial("restored-crew", "#a9e8d0", "#63efba", 0.4);
+                const shirt = BABYLON.MeshBuilder.CreateCylinder("crew-body", { diameterTop: 0.48, diameterBottom: 0.64, height: 1.1, tessellation: 10 }, scene);
+                shirt.parent = group;
+                shirt.position.y = 1.08;
+                shirt.material = humanMaterial;
+                const head = addSphere("crew-head", group, 0, 1.9, 0, 0.52, humanMaterial);
+                head.material = humanMaterial;
+                const limbs = [];
+                for (const side of [-1, 1]) {
+                    const arm = addBox("crew-arm", side * 0.48, 1.12, 0, 0.2, 0.82, 0.22, humanMaterial);
+                    arm.parent = group;
+                    const leg = addBox("crew-leg", side * 0.19, 0.34, 0, 0.24, 0.68, 0.26, materials.dark);
+                    leg.parent = group;
+                    limbs.push(arm, leg);
+                }
+                return group;
+            }
+
+            function createMonster(profile, index) {
+                const root = new BABYLON.TransformNode(`entity-${profile.name}`, scene);
+                root.position.set(profile.x, 0, profile.z);
+                const creature = new BABYLON.TransformNode(`creature-${profile.name}`, scene);
+                creature.parent = root;
+                const bodyMaterial = makeMaterial(`entity-${index}-skin`, profile.color, profile.color, 0.48);
+                const eyeMaterial = makeMaterial(`entity-${index}-eyes`, "#fff2dc", profile.color, 1.8);
+                const body = profile.type === "mimic"
+                    ? BABYLON.MeshBuilder.CreateBox("mimic-body", { width: 1.12, height: 1.38, depth: 0.9 }, scene)
+                    : addSphere("entity-body", creature, 0, 1.25, 0, 1.5, bodyMaterial, 16);
+                body.parent = creature;
+                const crawler = profile.type === "crawler";
+                body.position.set(0, crawler ? 0.72 : profile.type === "brute" ? 1.24 : 1.25, 0);
+                body.material = bodyMaterial;
+                body.scaling.set(
+                    profile.type === "brute" ? 1.25 : crawler ? 1.1 : 0.88,
+                    profile.type === "brute" ? 1.28 : crawler ? 0.62 : 1.05,
+                    crawler ? 1.12 : 0.82
+                );
+                const eyes = [];
+                for (const side of [-1, 1]) {
+                    eyes.push(addSphere("entity-eye", creature, side * 0.26, crawler ? 0.78 : 1.48, 0.56, 0.19, eyeMaterial, 10));
+                }
+                const details = [];
+                if (profile.type === "screecher" || profile.type === "wraith") {
+                    for (const side of [-1, 1]) {
+                        const horn = addCylinder("entity-horn", creature, side * 0.4, 1.98, 0, 0, 0.38, 0.82, bodyMaterial, 7);
+                        horn.rotation.z = side * -0.22;
+                        details.push(horn);
+                    }
+                }
+                if (profile.type === "screecher") {
+                    for (let spike = 0; spike < 3; spike++) {
+                        const fin = addBox("redline-spike", (spike - 1) * 0.29, 1.55, -0.58, 0.16, 0.62, 0.18, bodyMaterial);
+                        fin.parent = creature;
+                        fin.rotation.x = -0.25;
+                        details.push(fin);
+                    }
+                } else if (profile.type === "brute") {
+                    for (let crumb = 0; crumb < 3; crumb++) {
+                        const cube = addBox("snack-crumble", (crumb - 1) * 0.5, 0.38, 0.38, 0.24, 0.24, 0.24, materials.warm);
+                        cube.parent = creature;
+                        details.push(cube);
+                    }
+                } else if (profile.type === "wraith") {
+                    const flame = addCylinder("ember-tail", creature, 0, 0.42, -0.36, 0, 0.55, 1.0, bodyMaterial, 7);
+                    flame.rotation.x = -0.55;
+                    details.push(flame);
+                } else if (profile.type === "shadow") {
+                    for (let rib = 0; rib < 4; rib++) {
+                        const stripe = addBox("steak-rib", 0, 0.92 + rib * 0.17, 0.5, 0.84, 0.055, 0.055, materials.warm);
+                        stripe.parent = creature;
+                        details.push(stripe);
+                    }
+                } else if (profile.type === "mimic") {
+                    for (let block = 0; block < 3; block++) {
+                        const step = addBox("obby-step", (block - 1) * 0.53, 0.33 + block * 0.13, 0.42, 0.36, 0.18, 0.34, materials.white);
+                        step.parent = creature;
+                        details.push(step);
+                    }
+                } else if (profile.type === "listener") {
+                    for (const side of [-1, 1]) {
+                        const feeler = addCylinder("listener-feeler", creature, side * 0.31, 2.15, -0.05, 0.035, 0.12, 1.35, bodyMaterial, 6);
+                        feeler.rotation.z = side * -0.14;
+                        details.push(feeler);
+                    }
+                } else if (profile.type === "wire") {
+                    for (let loop = 0; loop < 3; loop++) {
+                        const cable = BABYLON.MeshBuilder.CreateTorus("saint-cable", {
+                            diameter: 1.5 + loop * 0.22, thickness: 0.045, tessellation: 20
+                        }, scene);
+                        cable.parent = creature;
+                        cable.position.y = 0.65 + loop * 0.43;
+                        cable.rotation.x = loop * 0.32;
+                        cable.material = bodyMaterial;
+                        details.push(cable);
+                    }
+                } else if (crawler) {
+                    for (const side of [-1, 1]) {
+                        for (const fore of [-1, 1]) {
+                            const leg = addBox("crawler-limb", side * 0.72, 0.38, fore * 0.36, 0.72, 0.15, 0.18, bodyMaterial);
+                            leg.parent = creature;
+                            leg.rotation.z = side * 0.12;
+                            details.push(leg);
+                        }
+                    }
+                }
+                const limbs = [];
+                if (!crawler) {
+                    for (const side of [-1, 1]) {
+                        const arm = addBox("entity-arm", side * 0.75, 0.93, 0, 0.28, 0.82, 0.34, bodyMaterial);
+                        arm.parent = creature;
+                        arm.rotation.z = side * -0.38;
+                        limbs.push(arm);
+                    }
+                }
+
+                const lure = new BABYLON.TransformNode("false-memory-lure", scene);
+                lure.parent = root;
+                const lureBase = addCylinder("false-lure-base", lure, 0, 0.12, 0, 1.1, 1.4, 0.24, materials.trim, 10);
+                const lureCore = addSphere("false-lure-core", lure, 0, 1.05, 0, 0.65, materials.green);
+                const lureRing = BABYLON.MeshBuilder.CreateTorus("false-lure-ring", { diameter: 1.45, thickness: 0.06, tessellation: 24 }, scene);
+                lureRing.parent = lure;
+                lureRing.position.y = 1.05;
+                lureRing.material = materials.green;
+                lureBase.isPickable = false;
+
+                const monster = {
+                    kind: "monster", profile, root, creature, body, eyes, details, limbs,
+                    lure, lureCore, lureRing, human: null, humanized: false,
+                    revealed: profile.type !== "mimic", chasing: false, hasSpoken: false, nextWhisper: Infinity,
+                    phase: index * 1.9
+                };
+                creature.setEnabled(monster.revealed);
+                lure.setEnabled(!monster.revealed);
+                monsters.push(monster);
+                return monster;
+            }
+
+            function createRocket() {
+                rocket = new BABYLON.TransformNode("escape-rocket", scene);
+                rocket.position.set(0, 0, -50);
+                const body = addCylinder("rocket-body", rocket, 0, 2.9, 0, 1.0, 1.25, 4.8, materials.trim, 12);
+                const nose = addCylinder("rocket-nose", rocket, 0, 5.55, 0, 0, 1.0, 1.0, materials.warm, 12);
+                const engine = addCylinder("rocket-engine", rocket, 0, 0.36, 0, 0.62, 0.8, 0.65, materials.dark, 10);
+                const finMaterial = makeMaterial("rocket-fin", "#ce7463", "#9b443c", 0.25);
+                for (const side of [-1, 1]) {
+                    addBox("rocket-fin", side * 0.82, 1.65, 0, 0.22, 1.5, 0.75, finMaterial).parent = rocket;
+                }
+                const consoleRoot = new BABYLON.TransformNode("launch-console", scene);
+                consoleRoot.position.set(0, 0, -45);
+                addBox("launch-console-body", 0, 0.65, 0, 1.1, 1.3, 0.8, materials.dark).parent = consoleRoot;
+                const button = addSphere("launch-button", consoleRoot, 0, 1.45, 0.43, 0.28, materials.green);
+                return { root: rocket, body, nose, engine, console: consoleRoot, button, kind: "rocket" };
+            }
+
+            function buildWorld() {
+                buildStation();
+                camera.position.set(0, 1.7, -49);
+                for (const spot of memorySpots) createPickup(spot.owner, spot.x, spot.z, spot.color);
+                for (const spot of relaySpots) createRelay(spot.name, spot.x, spot.z);
+                profiles.forEach(createMonster);
+                rocketConsole = createRocket();
+                pipeline = new BABYLON.DefaultRenderingPipeline("jovian-drift-tv", true, scene, [camera]);
+                pipeline.chromaticAberrationEnabled = true;
+                pipeline.chromaticAberration.aberrationAmount = 18;
+                pipeline.grainEnabled = true;
+                pipeline.grain.intensity = 9;
+                pipeline.grain.animated = true;
+                pipeline.imageProcessingEnabled = true;
+                pipeline.imageProcessing.vignetteEnabled = true;
+                pipeline.imageProcessing.vignetteWeight = 1.5;
+                updateHud();
+            }
+
+            function updateHud() {
+                const objectives = {
+                    memories: "Recover the five memory beacons. Avoid the entities.",
+                    power: "Activate the three station relays to power the Resonance Chamber.",
+                    restore: "Use E beside each crew echo. Other entities are still hunting.",
+                    escape: "The crew is human again. Reach the entry dock and launch the rocket.",
+                    launching: "Rocket launch sequence in progress. Hold on."
+                };
+                objectiveText.textContent = objectives[phase];
+                document.getElementById("memoryCount").textContent = `${memoryTotal} / ${memories.length}`;
+                document.getElementById("relayCount").textContent = `${relayTotal} / ${relays.length}`;
+                document.getElementById("crewCount").textContent = `${crewRestored} / ${crewTotal}`;
+                document.getElementById("healthText").textContent = `${health} / 3`;
+                document.getElementById("healthFill").style.width = `${health / 3 * 100}%`;
+                document.getElementById("staminaText").textContent = `${Math.round(stamina)}%`;
+                document.getElementById("staminaFill").style.width = `${stamina}%`;
+            }
+
+            function showToast(title, text) {
+                toast.querySelector("b").textContent = title;
+                toast.querySelector("span").textContent = text;
+                toast.classList.add("show");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+            }
+
+            function showCaption(name, line) {
+                subtitle.textContent = `${name}: "${line}"`;
+                subtitle.classList.add("show");
+                clearTimeout(captionTimer);
+                captionTimer = setTimeout(() => subtitle.classList.remove("show"), 4400);
+                if (voicesEnabled && "speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(line);
+                    utterance.rate = 0.92;
+                    utterance.pitch = 0.84;
+                    window.speechSynthesis.speak(utterance);
+                }
+            }
+
+            function glitch() {
+                if (!effectsEnabled) return;
+                scanlines.classList.remove("glitch");
+                void scanlines.offsetWidth;
+                scanlines.classList.add("glitch");
+                setTimeout(() => scanlines.classList.remove("glitch"), 380);
+            }
+
+            function showDamageFlash() {
+                bloodFlash.classList.remove("hit");
+                void bloodFlash.offsetWidth;
+                bloodFlash.classList.add("hit");
+                setTimeout(() => bloodFlash.classList.remove("hit"), 520);
+            }
+
+            function signalBurst(position, hexColor) {
+                const particleMaterial = makeMaterial("signal-particle", hexColor, hexColor, 1.7);
+                const particles = [];
+                for (let index = 0; index < 18; index++) {
+                    const mesh = BABYLON.MeshBuilder.CreateSphere("signal-spark", { diameter: 0.12, segments: 5 }, scene);
+                    mesh.position.copyFrom(position);
+                    mesh.material = particleMaterial;
+                    particles.push({
+                        mesh,
+                        velocity: new BABYLON.Vector3((Math.random() - 0.5) * 5, Math.random() * 4 + 0.7, (Math.random() - 0.5) * 5),
+                        age: 0
+                    });
+                }
+                effects.push({ particles, material: particleMaterial, lifetime: 0.95 });
+            }
+
+            function updateEffects(delta) {
+                for (let batchIndex = effects.length - 1; batchIndex >= 0; batchIndex--) {
+                    const batch = effects[batchIndex];
+                    let living = false;
+                    for (const particle of batch.particles) {
+                        if (particle.age >= batch.lifetime) continue;
+                        living = true;
+                        particle.age += delta;
+                        particle.velocity.y -= 4.2 * delta;
+                        particle.mesh.position.addInPlace(particle.velocity.scale(delta));
+                        const scale = Math.max(0.02, 1 - particle.age / batch.lifetime);
+                        particle.mesh.scaling.setAll(scale);
+                    }
+                    if (!living) {
+                        batch.particles.forEach(particle => particle.mesh.dispose());
+                        batch.material.dispose();
+                        effects.splice(batchIndex, 1);
+                    }
+                }
+            }
+
+            function currentTargets() {
+                if (phase === "memories") {
+                    const available = memories.filter(memory => memory.active);
+                    const mimic = monsters.find(monster => monster.profile.type === "mimic");
+                    if (mimic && !mimic.revealed) available.push({ kind: "mimic", root: mimic.root, active: true, monster: mimic });
+                    return available;
+                }
+                if (phase === "power") return relays.filter(relay => relay.active);
+                if (phase === "restore") return monsters.filter(monster => monster.profile.isCrew !== false && !monster.humanized);
+                if (phase === "escape") return [rocketConsole];
+                return [];
+            }
+
+            function nearestTarget() {
+                let nearest = null;
+                let nearestDistance = 3.7;
+                for (const target of currentTargets()) {
+                    const distance = Math.hypot(camera.position.x - target.root.position.x, camera.position.z - target.root.position.z);
+                    if (distance < nearestDistance) {
+                        nearest = target;
+                        nearestDistance = distance;
+                    }
+                }
+                return nearest;
+            }
+
+            function revealMimic(monster) {
+                if (monster.revealed) return;
+                monster.revealed = true;
+                monster.chasing = true;
+                monster.creature.setEnabled(true);
+                monster.lure.setEnabled(false);
+                monster.hasSpoken = true;
+                monster.nextWhisper = performance.now() / 1000 + 14 + Math.random() * 8;
+                glitch();
+                showToast("MIMIC REVEALED", "The false beacon was KreekCraft's Obby Mimic. Shine your light and move.");
+                showCaption(monster.profile.name, monster.profile.line);
+            }
+
+            function interact() {
+                if (!started || finished) return;
+                const target = nearestTarget();
+                if (!target) {
+                    showToast("No interaction in reach", "Move closer to the highlighted objective.");
+                    return;
+                }
+                if (target.kind === "mimic") {
+                    revealMimic(target.monster);
+                    return;
+                }
+                if (target.kind === "memory") {
+                    target.active = false;
+                    target.root.setEnabled(false);
+                    memoryTotal++;
+                    signalBurst(target.root.position.add(new BABYLON.Vector3(0, 1.1, 0)), target.color);
+                    glitch();
+                    const owner = profiles.find(profile => profile.name === target.owner);
+                    showToast("MEMORY BEACON RECOVERED", `${target.owner}'s crew memory is restored.`);
+                    if (owner) showCaption(owner.name, owner.memoryLine);
+                    if (memoryTotal === memories.length) {
+                        phase = "power";
+                        showToast("OBJECTIVE UPDATED", "All five memories are safe. Activate the three relays.");
+                    }
+                } else if (target.kind === "relay") {
+                    target.active = false;
+                    target.root.setEnabled(false);
+                    relayTotal++;
+                    signalBurst(target.root.position.add(new BABYLON.Vector3(0, 1.4, 0)), "#83ffc0");
+                    showToast("RELAY ONLINE", `${target.name} is feeding the Resonance Chamber.`);
+                    if (relayTotal === relays.length) {
+                        phase = "restore";
+                        const mimic = monsters.find(monster => monster.profile.type === "mimic");
+                        if (mimic && !mimic.revealed) revealMimic(mimic);
+                        showToast("RESONANCE CHAMBER POWERED", "Find each entity and press E to restore the crew.");
+                    }
+                } else if (target.kind === "monster") {
+                    restoreCrewMember(target);
+                } else if (target.kind === "rocket") {
+                    startLaunch();
+                }
+                updateHud();
+            }
+
+            function restoreCrewMember(monster) {
+                if (phase !== "restore" || monster.humanized) return;
+                if (!monster.revealed) revealMimic(monster);
+                monster.humanized = true;
+                monster.chasing = false;
+                monster.creature.setEnabled(false);
+                monster.lure.setEnabled(false);
+                monster.human = createHumanSilhouette(monster);
+                crewRestored++;
+                signalBurst(monster.root.position.add(new BABYLON.Vector3(0, 1.5, 0)), "#9dffd1");
+                showCaption(monster.profile.name, "The signal is gone. I remember the way home.");
+                if (crewRestored === crewTotal) {
+                    phase = "escape";
+                    showToast("CREW RESTORED", "All five are human again. Get everyone to the entry rocket.");
+                }
+                updateHud();
+            }
+
+            function startLaunch() {
+                if (phase !== "escape" || launchCountdown >= 0) return;
+                phase = "launching";
+                launchCountdown = 5;
+                started = false;
+                document.exitPointerLock?.();
+                showToast("ROCKET SEQUENCE STARTED", "The station is clearing the launch corridor.");
+                showCaption("Crew", "Everyone is aboard. Take us out of Jupiter's storm.");
+                updateHud();
+            }
+
+            function finishGame() {
+                if (finished) return;
+                finished = true;
+                started = false;
+                document.exitPointerLock?.();
+                menuTitle.textContent = "Crew Restored. Signal Clear.";
+                menuCopy.textContent = "You recovered all five memories, restored every crew member, and launched the rocket out of Jupiter's storm. Mission complete.";
+                startButton.textContent = "Play again";
+                menu.classList.remove("hidden");
+                if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+            }
+
+            function loseGame(monster) {
+                started = false;
+                document.exitPointerLock?.();
+                menuTitle.textContent = "Suit Signal Lost";
+                menuCopy.textContent = `${monster.profile.title} overwhelmed the suit. Restart and use the flashlight to keep the entities back.`;
+                startButton.textContent = "Retry";
+                menu.classList.remove("hidden");
+                if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+            }
+
+            function startGame() {
+                if (finished || health <= 0) {
+                    window.location.reload();
+                    return;
+                }
+                started = true;
+                menu.classList.add("hidden");
+                canvas.requestPointerLock?.();
+                glitch();
+            }
+
+            function setFxEnabled(enabled) {
+                effectsEnabled = enabled;
+                scanlines.classList.toggle("off", !enabled);
+                if (pipeline) {
+                    pipeline.chromaticAberrationEnabled = enabled;
+                    pipeline.grainEnabled = enabled;
+                }
+                showToast("TV INTERFERENCE", enabled ? "Analog signal effects enabled." : "Analog signal effects disabled.");
+            }
+
+            function collisionAt(x, z) {
+                const margin = 0.48;
+                if (Math.abs(x) > 55 || Math.abs(z) > 55) return true;
+                return walls.some(wall =>
+                    Math.abs(x - wall.x) < wall.halfX + margin &&
+                    Math.abs(z - wall.z) < wall.halfZ + margin
+                );
+            }
+
+            function updatePlayer(delta) {
+                const forwardInput = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
+                const sideInput = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+                const inputLength = Math.hypot(forwardInput, sideInput) || 1;
+                const forward = forwardInput / inputLength;
+                const sideways = sideInput / inputLength;
+                const sprinting = keys.has("ShiftLeft") && stamina > 0 && (forward !== 0 || sideways !== 0);
+                const speed = sprinting ? 8.6 : 5.15;
+                if (sprinting) stamina = Math.max(0, stamina - 29 * delta);
+                else stamina = Math.min(100, stamina + 18 * delta);
+
+                const yaw = camera.rotation.y;
+                const moveX = (sideways * Math.cos(yaw) + forward * Math.sin(yaw)) * speed * delta;
+                const moveZ = (-sideways * Math.sin(yaw) + forward * Math.cos(yaw)) * speed * delta;
+                const nextX = camera.position.x + moveX;
+                const nextZ = camera.position.z + moveZ;
+                if (!collisionAt(nextX, camera.position.z)) camera.position.x = nextX;
+                if (!collisionAt(camera.position.x, nextZ)) camera.position.z = nextZ;
+
+                if (jumpingVelocity !== 0) {
+                    jumpingVelocity -= 18 * delta;
+                    camera.position.y += jumpingVelocity * delta;
+                    if (camera.position.y <= 1.7) {
+                        camera.position.y = 1.7;
+                        jumpingVelocity = 0;
+                    }
+                }
+                if (flashlightOn) flashlight.intensity = 24 + Math.sin(performance.now() * 0.03) * 0.45;
+            }
+
+            function takeHit(monster) {
+                if (invulnerability > 0 || health <= 0) return;
+                health--;
+                invulnerability = 1.15;
+                const dx = camera.position.x - monster.root.position.x;
+                const dz = camera.position.z - monster.root.position.z;
+                const length = Math.hypot(dx, dz) || 1;
+                const pushX = camera.position.x + dx / length * 1.6;
+                const pushZ = camera.position.z + dz / length * 1.6;
+                if (!collisionAt(pushX, camera.position.z)) camera.position.x = pushX;
+                if (!collisionAt(camera.position.x, pushZ)) camera.position.z = pushZ;
+                showDamageFlash();
+                glitch();
+                updateHud();
+                if (health <= 0) {
+                    loseGame(monster);
+                    return;
+                }
+                showToast("SUIT INTEGRITY DAMAGED", `${monster.profile.title} hit you. Flash it and get clear.`);
+            }
+
+            function updateMonsters(delta, time) {
+                if (invulnerability > 0) invulnerability = Math.max(0, invulnerability - delta);
+                const lookX = Math.sin(camera.rotation.y);
+                const lookZ = Math.cos(camera.rotation.y);
+                for (const monster of monsters) {
+                    const profile = monster.profile;
+                    if (monster.humanized) {
+                        if (monster.human) monster.human.position.y = Math.sin(time * 2 + monster.phase) * 0.06;
+                        continue;
+                    }
+                    const bodyHeight = profile.type === "crawler" ? 0.72 : profile.type === "brute" ? 1.24 : 1.25;
+                    monster.body.position.y = bodyHeight + Math.sin(time * 2.5 + monster.phase) * 0.075;
+                    monster.body.rotation.z = Math.sin(time * 1.8 + monster.phase) * 0.08;
+                    monster.lureCore.rotation.y += delta * 0.9;
+                    monster.lureCore.position.y = 1.05 + Math.sin(time * 2 + monster.phase) * 0.1;
+                    if (!started) continue;
+
+                    let dx = camera.position.x - monster.root.position.x;
+                    let dz = camera.position.z - monster.root.position.z;
+                    let distance = Math.hypot(dx, dz) || 0.001;
+                    if (profile.type === "mimic" && !monster.revealed && distance < 11.5) revealMimic(monster);
+                    if (!monster.revealed) continue;
+                    if (distance < profile.sense && !monster.chasing) {
+                        monster.chasing = true;
+                        if (!monster.hasSpoken) {
+                            monster.hasSpoken = true;
+                            monster.nextWhisper = time + 12 + Math.random() * 8;
+                            showCaption(profile.name, profile.line);
+                            showToast("ENTITY NEARBY", `${profile.name} — ${profile.title}`);
+                        }
+                    }
+                    if (monster.hasSpoken && monster.chasing && time >= monster.nextWhisper && profile.whispers?.length) {
+                        const whisper = profile.whispers[Math.floor(Math.random() * profile.whispers.length)];
+                        showCaption(profile.name, whisper);
+                        monster.nextWhisper = time + 16 + Math.random() * 12;
+                    }
+                    if (distance > profile.sense + 12) monster.chasing = false;
+                    if (!monster.chasing) continue;
+
+                    const toMonsterX = dx / distance;
+                    const toMonsterZ = dz / distance;
+                    const facing = lookX * toMonsterX + lookZ * toMonsterZ;
+                    const repelled = flashlightOn && !profile.lightResistant && distance < 13 && facing > 0.48;
+                    let targetX = camera.position.x;
+                    let targetZ = camera.position.z;
+                    if (repelled) {
+                        targetX = monster.root.position.x - toMonsterX * 4;
+                        targetZ = monster.root.position.z - toMonsterZ * 4;
+                    }
+                    dx = targetX - monster.root.position.x;
+                    dz = targetZ - monster.root.position.z;
+                    distance = Math.hypot(dx, dz);
+                    if (distance > 0.2) {
+                        const amount = Math.min(distance, (repelled ? 2.4 : profile.speed) * delta);
+                        const nextX = monster.root.position.x + dx / distance * amount;
+                        const nextZ = monster.root.position.z + dz / distance * amount;
+                        if (!collisionAt(nextX, monster.root.position.z)) monster.root.position.x = nextX;
+                        if (!collisionAt(monster.root.position.x, nextZ)) monster.root.position.z = nextZ;
+                        monster.root.rotation.y = Math.atan2(dx, dz);
+                    }
+                    const contact = Math.hypot(camera.position.x - monster.root.position.x, camera.position.z - monster.root.position.z);
+                    if (!repelled && contact < 1.45) takeHit(monster);
+                }
+            }
+
+            function updateTargets() {
+                const target = nearestTarget();
+                if (!started || !target) {
+                    prompt.style.opacity = "0";
+                    return;
+                }
+                let label = "Press E to interact";
+                if (target.kind === "memory") label = `Press E — recover ${target.owner}'s memory`;
+                else if (target.kind === "relay") label = `Press E — activate ${target.name}`;
+                else if (target.kind === "monster") label = `Press E — restore ${target.profile.name}`;
+                else if (target.kind === "mimic") label = "Press E — inspect the suspicious beacon";
+                else if (target.kind === "rocket") label = "Press E — launch the escape rocket";
+                prompt.textContent = label;
+                prompt.style.opacity = "1";
+            }
+
+            function onKeyDown(event) {
+                keys.add(event.code);
+                if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
+                if (event.repeat) return;
+                if (event.code === "KeyF") {
+                    flashlightOn = !flashlightOn;
+                    flashlight.intensity = flashlightOn ? 24 : 0;
+                    showToast("FLASHLIGHT", flashlightOn ? "Beam on — entities hesitate when illuminated." : "Beam off.");
+                } else if (event.code === "KeyE") {
+                    interact();
+                } else if (event.code === "KeyV") {
+                    setFxEnabled(!effectsEnabled);
+                } else if (event.code === "KeyM") {
+                    voicesEnabled = !voicesEnabled;
+                    if (!voicesEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+                    showToast("ENTITY VOICES", voicesEnabled ? "Generic synthesized voices enabled." : "Voices muted; subtitles remain on.");
+                } else if (event.code === "Escape" && started) {
+                    started = false;
+                    menuTitle.textContent = "Mission paused";
+                    menuCopy.textContent = "The station waits in the storm. Your progress is saved for this session.";
+                    startButton.textContent = "Resume";
+                    menu.classList.remove("hidden");
+                } else if (event.code === "Space" && started && camera.position.y <= 1.701 && jumpingVelocity === 0) {
+                    jumpingVelocity = 6.3;
+                }
+            }
+
+            function onKeyUp(event) {
+                keys.delete(event.code);
+            }
+
+            function tick(delta, time) {
+                if (started && !finished) {
+                    updatePlayer(delta);
+                    updateMonsters(delta, time);
+                    updateTargets();
+                    uiTimer += delta;
+                    if (uiTimer > 0.12) {
+                        updateHud();
+                        uiTimer = 0;
+                    }
+                }
+                if (phase === "launching" && launchCountdown >= 0) {
+                    launchCountdown -= delta;
+                    rocket.position.y += delta * 3.2;
+                    rocketConsole.root.rotation.y += delta * 0.8;
+                    if (launchCountdown <= 0) finishGame();
+                }
+                updateEffects(delta);
+                if (phase !== "launching") rocketConsole.root.rotation.y += delta * 0.1;
+            }
+
+            function initialize() {
+                buildWorld();
+                window.addEventListener("keydown", onKeyDown, { passive: false });
+                window.addEventListener("keyup", onKeyUp);
+                window.addEventListener("mousemove", event => {
+                    if (document.pointerLockElement !== canvas || !started) return;
+                    camera.rotation.y += event.movementX * 0.0022;
+                    camera.rotation.x = Math.max(-1.25, Math.min(1.25, camera.rotation.x + event.movementY * 0.0018));
+                });
+                document.addEventListener("pointerlockchange", () => {
+                    if (!document.pointerLockElement && started) {
+                        started = false;
+                        menuTitle.textContent = "Mission paused";
+                        menuCopy.textContent = "The station waits in the storm. Click resume when you are ready.";
+                        startButton.textContent = "Resume";
+                        menu.classList.remove("hidden");
+                    }
+                });
+                startButton.addEventListener("click", startGame);
+                canvas.addEventListener("click", () => {
+                    if (started && !document.pointerLockElement) canvas.requestPointerLock?.();
+                });
+                window.addEventListener("resize", () => engine.resize());
+
+                engine.runRenderLoop(() => {
+                    const delta = Math.min(engine.getDeltaTime() / 1000, 0.05);
+                    const time = performance.now() / 1000;
+                    tick(delta, time);
+                    scene.render();
+                });
+            }
+
+            if (window.BABYLON && BABYLON.Engine.isSupported()) {
+                initialize();
+            } else {
+                menuTitle.textContent = "WebGL unavailable";
+                menuCopy.textContent = "This game needs a WebGL-capable browser and an internet connection to load Babylon.js.";
+                startButton.hidden = true;
+            }
+        })();
     </script>
 </body>
 </html>

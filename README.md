@@ -1,75 +1,71 @@
-# **🌲 Dark Forest: A WebGL Horror Experience**
-![image](https://github.com/user-attachments/assets/b1a85fbc-f6eb-4458-8e46-de5863022858)
+# Jovian Drift: The Hollow Signal
 
-Immerse yourself in a haunting 3D forest where every step could be your last. Built with Three.js and WebGL, "Dark Forest" is a first-person horror game that tests your nerves and survival instincts.
+**Jovian Drift: The Hollow Signal** is a browser-playable liminal horror prototype credited to **soulzmit**, set in a research station drifting above Jupiter. Eight entities haunt the station: five fictional, streamer-inspired crew echoes and three original entities. Recover the five memory beacons, power three relays, restore the human crew, then reach and launch the escape rocket while the other entities remain active.
 
-## 🚀 Features
+The characters are fictional parody, not depictions of real people or claims about real-world incidents. The game uses no real likenesses, logos, clips, or cloned voices; optional dialogue uses the browser's generic speech synthesis with captions. Its Jupiter-station setting, monsters, dialogue, and level are original and do not use Poppy Playtime characters or assets.
 
-⚬ Dynamic Environment: Explore an endless forest with realistic trees and terrain.
+## Play the web build
 
-⚬ Interactive Flashlight: Toggle your flashlight to navigate through the dark, but beware of what lurks in the shadows.
+Open `index.html` directly, or run the Flask server:
 
-⚬ Immersive Audio: Experience eerie ambient sounds, footstep effects, and sudden audio scares.
+```bash
+python -m pip install -r requirements.txt
+python main.py
+```
 
-⚬ Stamina System: Sprint to escape dangers, but manage your stamina wisely.
+Visit [http://localhost:8080](http://localhost:8080). Babylon.js is loaded from a CDN, so the browser build needs an internet connection. The Flask server serves the game, terms, license, and logo.
 
-⚬ Random Jumpscares: Stay alert; unexpected horrors can appear at any moment.
+### Controls
 
-## 🎮 Controls
+- **W / A / S / D** — Move
+- **Mouse** — Look around
+- **Shift** — Sprint (uses stamina)
+- **Space** — Jump
+- **F** — Toggle flashlight
+- **E** — Interact with a nearby beacon, relay, crew member, or rocket console
+- **V** — Toggle CRT / signal effects
+- **M** — Toggle synthesized voice playback (captions remain enabled)
+- **Esc** — Pause/resume
 
-__Move Forward:__ ```W```
+### Mission sequence
 
-__Move Backward:__ ```S```
+1. Recover all five memory beacons. One apparent beacon is a mimic.
+2. Activate all three station relays.
+3. Approach each revealed crew echo and restore them with **E**.
+4. Interact with the rocket console and survive the launch countdown.
 
-__Strafe Left:__ ```A```
+## Separate engine and art targets
 
-__Strafe Right:__ ```D```
+These are distinct runtimes and asset tools—not engines stacked into one executable. Babylon.js is the playable web target; the other tools are separate prototypes, source pipelines, or future ports.
 
-__Jump:__ ```Space```
+| Tool | Appropriate role | Repository status |
+| --- | --- | --- |
+| **Babylon.js** | Web-based 3D runtime, rendering, input, and gameplay. | Current browser game in `index.html`. |
+| **Blender** | Create and export 3D models and source art for engine projects. | `Blender/generate_assets.py` exports 11 stylized FBX meshes, including station props and three original entities. |
+| **Godot 4** | Separate lightweight engine build and gameplay prototyping. | Procedural Jupiter-station prototype with five memory pickups and an Obby Mimic in `Godot/LostSignal/`; not editor-tested here. |
+| **Unreal Engine 5.4+** | Separate native 3D target and higher-fidelity rendering. | C++ prototype builds a procedural Jupiter-station level with five memory pickups and a rocket exit; not built here. |
+| **Unreal Engine 4.27** | Legacy Unreal target where required. | Not included; requires its own compatibility port. |
+| **Unity** | Separate C# target for Unity-specific platforms and tooling. | Not implemented as a runnable port. |
+| **Luau / Roblox Studio** | Roblox-only scripts for a distinct Roblox experience. | No Roblox place or Luau port is included. |
 
-__Sprint:__ Left Shift ```(hold)```
+Open [`Godot/LostSignal/project.godot`](Godot/LostSignal/project.godot) with Godot 4 to inspect the separate mimic prototype. Open [`Unreal/LostSignal/LostSignal.uproject`](Unreal/LostSignal/LostSignal.uproject) with Unreal Engine 5.4+ to inspect the native prototype. To generate the Unreal FBX assets, run with Blender 4.x:
 
-__Toggle__ Flashlight: ```F```
+```bash
+blender --background --python Blender/generate_assets.py
+```
 
-## __🛠 Installation__
-Clone the Repository
+The generated assets are written to `Unreal/LostSignal/Content/Generated/`. The Unreal prototype now uses the Jupiter-station setting but does not yet include the browser build's monster AI, five-person restoration sequence, or launch animation. Blender exports original static models for the station, rocket, relay, and three entities; import them into Unreal to use them. These are separate projects, not feature-equivalent ports. Engine editors are not available in this environment, so their builds have not been verified.
 
-```git clone https://github.com/yourusername/dark-forest.git```
-Navigate to the Directory
+## GitHub Pages
 
-```cd dark-forest```
-Install Dependencies
+The workflow in `.github/workflows/pages.yml` publishes the browser game when changes are pushed to `main` or when run manually. Enable GitHub Pages for the repository with **GitHub Actions** as the build source. The expected default project URL is `https://luminodevelopment.github.io/3DHorror/` once Pages is enabled and deployment succeeds.
 
-```pip install flask```
-Run the Game
+A custom `.io` domain must be registered by its owner and configured separately with the domain registrar and GitHub Pages DNS settings; this repository does not register or configure a domain.
 
-```flask run```
-Open in Browser
+## Copyright and collaboration
 
-Visit http://localhost:5000 in your web browser.
+See [Terms of Service & Copyright](terms.html). The repository keeps its existing [MIT License](LICENSE), which permits reuse of covered code if its required notices are retained; removing those notices may violate the license and could prompt legal enforcement, but lawsuits and outcomes are not automatic. MIT does not grant rights to third-party names, likenesses, trademarks, recordings, or media. Payment or in-game attribution alone does not change the existing license or establish ownership of every contribution.
 
-## 🤖 Technologies Used
+The project includes a non-binding community request not to use generative AI to reproduce the entire game verbatim; that request does not override the MIT License. Babylon.js is the web runtime. Unreal 5, Unreal 4, Unity, and Godot are separate engine targets, not components that can be stacked into the browser build. This repository has Unreal 5 and Godot prototypes; Unity and Unreal 4 ports are not implemented. CryEngine is a native engine, not a practical browser substitute for this game.
 
-__Three.js:__ For rendering 3D graphics.
-
-__WebGL:__ To leverage the GPU for high-performance graphics.
-
-__Flask:__ A lightweight web framework for serving the game.
-
-__JavaScript & HTML5:__ Core technologies for web development.^
-
-## 📜 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🙏 Acknowledgments
-
-__Three.js for making 3D in the browser accessible.__
-
-__OpenGameArt for inspiring assets.__
-
-__Sound Contributors:__ Special thanks to creators of the ambient and effect sounds.
-
-## ⭐️ Support
-
-If you enjoyed the game, please give this repository a star ⭐️ and share it with your friends!
+For questions about the project or a proposed GitHub or Roblox collaboration, contact **soulzm1stofficial@gmail.com**. Contact does not itself grant any license or permission.
