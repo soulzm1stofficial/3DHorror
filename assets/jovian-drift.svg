@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 310" role="img" aria-labelledby="title desc">
-  <title id="title">Jovian Drift: The Hollow Signal</title>
-  <desc id="desc">A cracked red planet, broken orbital rings, and a watching eye form an original horror-game logo.</desc>
+  <title id="title">Jovian Drift: The Last Stream</title>
+  <desc id="desc">A red broadcast planet, broken orbital rings, glitch lines, and a live-on-air signal form an original horror-game logo.</desc>
   <defs>
     <radialGradient id="planet" cx="38%" cy="28%" r="74%">
       <stop offset="0" stop-color="#612a31"/>
@@ -12,28 +12,43 @@
       <stop offset=".48" stop-color="#a52a38"/>
       <stop offset="1" stop-color="#451523"/>
     </linearGradient>
+    <linearGradient id="live" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff465c"/>
+      <stop offset=".7" stop-color="#ff7a68"/>
+      <stop offset="1" stop-color="#f1c4ad"/>
+    </linearGradient>
+    <pattern id="scan" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 7H8" stroke="#f4c9b9" stroke-width=".8" opacity=".11"/>
+    </pattern>
     <filter id="red-glow" x="-60%" y="-60%" width="220%" height="220%">
       <feGaussianBlur stdDeviation="7" result="blur"/>
       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
+  <rect width="980" height="310" fill="none"/>
   <g transform="translate(144 153)">
-    <ellipse rx="111" ry="35" fill="none" stroke="#8f3442" stroke-width="5" transform="rotate(-19)" opacity=".7"/>
+    <ellipse rx="111" ry="35" fill="none" stroke="#8f3442" stroke-width="5" transform="rotate(-19)" opacity=".7" stroke-dasharray="150 14 42 18"/>
     <path d="M-108-39 A116 38 0 0 1-28-34 M58 33 A116 38 0 0 1 112 8" fill="none" stroke="url(#blood)" stroke-width="9"/>
     <circle r="70" fill="url(#planet)" stroke="#77303c" stroke-width="3"/>
+    <circle r="69" fill="url(#scan)" opacity=".7"/>
     <path d="M-48-33  -23-46 -10-28 4-56 16-27 42-41 27-9 49 1 20 13 39 39 9 28 -5 54 -16 25 -45 39 -30 11 -52 1 -24-11Z" fill="#0b0c11" stroke="#b5424b" stroke-width="2"/>
     <path d="M-37-4 Q-17-24 0-5 Q17-24 37-4 Q18 18 0 9 Q-19 18-37-4Z" fill="#08090d" stroke="#d45057" stroke-width="3"/>
     <path d="M-22-4 Q0-17 22-4 Q0 8-22-4Z" fill="#f3c7b1" filter="url(#red-glow)"/>
     <ellipse rx="6" ry="14" fill="#170c10"/>
-    <path d="M-18 25 Q0 35 18 25 M-10 33v10m10-8v13m10-14v9" fill="none" stroke="#aeb0a9" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-18 25 Q0 35 18 25 M-10 33v10m10-8v13m10-14v9" fill="none" stroke="#e1c1b8" stroke-width="3" stroke-linecap="round"/>
     <path d="M-36 59q-8 22 0 37m13-27q-7 19-1 35m49-48q8 20 2 37" fill="none" stroke="#852c3b" stroke-width="5" stroke-linecap="round"/>
     <circle cx="-85" cy="-20" r="3" fill="#ffb5a2"/>
     <circle cx="83" cy="21" r="2" fill="#ffb5a2"/>
+    <path d="M-77-76h26l-8 9h-26ZM81-63h27l-9 10H72Zm-155 110h38l-10 9h-37ZM47 84h44l-11 11H36Z" fill="#ff5a61" opacity=".7"/>
   </g>
-  <g font-family="Georgia, 'Times New Roman', serif">
-    <text x="295" y="133" fill="#f1e8e4" font-size="66" font-weight="700" letter-spacing="5">JOVIAN DRIFT</text>
+  <g font-family="Arial Black, Impact, Georgia, 'Times New Roman', serif">
+    <text x="295" y="133" fill="#f1e8e4" font-size="68" font-weight="900" letter-spacing="2">JOVIAN DRIFT</text>
     <path d="M298 150H879" stroke="#6b3038" stroke-width="2"/>
-    <text x="301" y="194" fill="#c14b55" font-size="27" font-weight="700" letter-spacing="10">THE HOLLOW SIGNAL</text>
-    <text x="303" y="239" fill="#99949a" font-family="system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="5">A LIMINAL HORROR EXPERIENCE</text>
+    <rect x="301" y="166" width="96" height="34" rx="5" fill="url(#live)" filter="url(#red-glow)"/>
+    <circle cx="319" cy="183" r="6" fill="#fff3ea"/>
+    <text x="333" y="190" fill="#19090d" font-family="system-ui, sans-serif" font-size="16" font-weight="900" letter-spacing="3">LIVE</text>
+    <text x="414" y="194" fill="#c14b55" font-size="30" font-weight="900" letter-spacing="5">THE LAST STREAM</text>
+    <path d="M303 223h40l8-10 11 20 12-31 14 21h58l10-8 12 8h118" fill="none" stroke="#b8cbd1" stroke-width="3" opacity=".72"/>
+    <text x="303" y="262" fill="#99949a" font-family="system-ui, sans-serif" font-size="15" font-weight="700" letter-spacing="5">SIGNAL LOST · CREW STATUS UNKNOWN</text>
   </g>
 </svg>

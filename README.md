@@ -1,6 +1,6 @@
-# Jovian Drift: The Hollow Signal
+# Jovian Drift: The Last Stream
 
-**Jovian Drift: The Hollow Signal** is a browser-playable liminal horror prototype credited to **soulzmit**, set in a research station drifting above Jupiter. Eight entities haunt the station: five fictional, streamer-inspired crew echoes and three original entities. Recover the five memory beacons, power three relays, restore the human crew, then reach and launch the escape rocket while the other entities remain active.
+**Jovian Drift: The Last Stream** is a browser-playable liminal horror prototype credited to **soulzmit**, set in a research station drifting above Jupiter. Eight entities haunt the station: five fictional, streamer-inspired crew echoes and three original entities. Recover the five memory beacons, power three relays, restore the human crew, then reach and launch the escape rocket while the other entities remain active.
 
 The characters are fictional parody, not depictions of real people or claims about real-world incidents. The game uses no real likenesses, logos, clips, or cloned voices; optional dialogue uses the browser's generic speech synthesis with captions. Its Jupiter-station setting, monsters, dialogue, and level are original and do not use Poppy Playtime characters or assets.
 
@@ -62,7 +62,7 @@ Cloudflare Pages is prepared as the recommended free host. The build has no thir
 
 1. Choose **Workers & Pages → Create → Pages → Connect to Git** and authorize the repository.
 2. Select **None** for the framework preset, use `npm run build` as the build command, and `_site` as the output directory.
-3. Use the project name `jovian-drift-horror-soulzmit` if it is available. Cloudflare will provide its free `*.pages.dev` address.
+3. Use the project name `jovian-drift-last-stream-soulzmit` if it is available. Cloudflare will provide its free `*.pages.dev` address.
 
 The Cloudflare account authorization must be completed by its owner in Cloudflare's secure sign-in flow; do not share passwords or API tokens. After the first deployment, pushes to `main` will redeploy automatically.
 
@@ -70,7 +70,9 @@ The optional GitHub Pages workflow in `.github/workflows/pages.yml` is also avai
 
 ## Copyright and collaboration
 
-See [Terms of Service & Copyright](terms.html). The repository keeps its existing [MIT License](LICENSE), which permits reuse of covered code if its required notices are retained; removing those notices may violate the license and could prompt legal enforcement, but lawsuits and outcomes are not automatic. MIT does not grant rights to third-party names, likenesses, trademarks, recordings, or media. Payment or in-game attribution alone does not change the existing license or establish ownership of every contribution.
+See [Terms of Service & Copyright](terms.html). The repository keeps its existing [MIT License](LICENSE), which permits reuse of covered code if its required notices are retained; removing those notices may violate the license and could prompt legal enforcement, but lawsuits and outcomes are not automatic. MIT does not grant rights to third-party names, likenesses, trademarks, recordings, media, story, art, or the project's distinctive branding. Payment or in-game attribution alone does not change the existing license or establish ownership of every contribution.
+
+Browser games are downloadable in the browser, so their client code and assets cannot be made technically impossible to copy. The static build publishes `robots.txt` requests asking several AI crawler user agents not to access the site; crawler rules are voluntary and do not prevent copying, repository clones, or unlisted bots. The public GitHub repository exposes its source independently of the website. The MIT License governs code it covers, and these requests do not narrow its permissions.
 
 The project includes a non-binding community request not to use generative AI to reproduce the entire game verbatim; that request does not override the MIT License. Babylon.js is the web runtime. Unreal 5, Unreal 4, Unity, and Godot are separate engine targets, not components that can be stacked into the browser build. This repository has Unreal 5 and Godot prototypes; Unity and Unreal 4 ports are not implemented. CryEngine is a native engine, not a practical browser substitute for this game.
 

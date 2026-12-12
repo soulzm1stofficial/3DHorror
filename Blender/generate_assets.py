@@ -1,4 +1,4 @@
-"""Generate original stylized FBX assets for the Jovian Drift engine prototypes."""
+"""Generate original stylized FBX assets for the Jovian Drift: The Last Stream engine prototypes."""
 
 from pathlib import Path
 
